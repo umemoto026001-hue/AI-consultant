@@ -32,14 +32,16 @@ export async function saveProfile(
 ): Promise<FormResult> {
   const supabase = await authed(orgId);
 
-  const row: Record<string, string | null> = { organization_id: orgId };
+  // organization_id は「どの企業の行か」を表す列で、DB 側で変更禁止にしている。
+  // そのため更新内容（fields）には含めず、追加時だけ付ける。
+  const fields: Record<string, string | null> = {};
   for (const section of PROFILE_SECTIONS) {
     for (const field of section.fields) {
       const value = String(formData.get(field.key) ?? "").trim();
       if (value.length > field.max) {
         return { message: `「${field.label}」は${field.max.toLocaleString()}文字以内で入力してください。` };
       }
-      row[field.key] = value || null;
+      fields[field.key] = value || null;
     }
   }
 
@@ -48,15 +50,47 @@ export async function saveProfile(
   if (founded && !/^\d{4}-(0[1-9]|1[0-2])$/.test(founded)) {
     return { message: "設立年月の形式が正しくありません。" };
   }
-  row.founded_on = founded ? `${founded}-01` : null;
+  fields.founded_on = founded ? `${founded}-01` : null;
 
-  const { error } = await supabase
-    .from("company_profiles")
-    .upsert(row, { onConflict: "organization_id" });
+  // upsert は「既にあれば organization_id も含めて全列を上書き」する命令になり、
+  // organization_id の変更禁止に引っかかるため使わない。
+  // 代わりに「更新 → 行がまだ無ければ追加」の順で保存する。
+  const error = await updateOrInsertProfile(supabase, orgId, fields);
   if (error) return { message: toJapaneseDbMessage(error, "save_profile") };
 
   refresh();
   return { ok: true, message: "保存しました。" };
+}
+
+async function updateOrInsertProfile(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  orgId: string,
+  fields: Record<string, string | null>,
+) {
+  const update = () =>
+    supabase
+      .from("company_profiles")
+      .update(fields)
+      .eq("organization_id", orgId)
+      .select("organization_id");
+
+  const updated = await update();
+  if (updated.error) return updated.error;
+  if (updated.data.length > 0) return null;
+
+  // まだプロフィールが無い企業 → 新しく追加
+  const inserted = await supabase
+    .from("company_profiles")
+    .insert({ organization_id: orgId, ...fields });
+  if (!inserted.error) return null;
+
+  // 同時に別のメンバーが先に追加していた場合（一意制約違反）は、もう一度更新する
+  if (inserted.error.code === "23505") {
+    const retried = await update();
+    if (retried.error) return retried.error;
+    return null;
+  }
+  return inserted.error;
 }
 
 // =====================================================================

@@ -5,7 +5,7 @@
 begin;
 set local search_path = public, extensions;
 
-select plan(45);
+select plan(47);
 
 create schema tests;
 grant usage on schema tests to anon, authenticated;
@@ -62,6 +62,14 @@ select is((select updated_by from public.company_profiles), '22222222-2222-2222-
 select throws_ok(
   $$update public.company_profiles set updated_by = null$$,
   '42501', null, '最終更新者は書き換えられない');
+-- アプリの保存処理と同じ「organization_id を含めない更新」が通ること
+select is(tests.affected($$update public.company_profiles
+    set mission = '更新後', founded_on = '2020-04-01'
+    where organization_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'$$), 1,
+  '一般メンバーは自社のプロフィールを更新できる（アプリの保存処理と同じ形）');
+select throws_ok(
+  $$update public.company_profiles set organization_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'$$,
+  '42501', null, 'プロフィールの所属企業は書き換えられない');
 
 select tests.login('33333333-3333-3333-3333-333333333333');  -- b_admin
 select is((select count(*)::int from public.company_profiles), 0,
