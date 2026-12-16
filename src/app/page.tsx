@@ -44,9 +44,14 @@ async function AccountStatus() {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="leading-7 text-zinc-600 dark:text-zinc-400">
-        {email} でログイン中です。企業アカウントの作成は次のステップで追加します。
-      </p>
+      <p className="leading-7 text-zinc-600 dark:text-zinc-400">{email} でログイン中です。</p>
+      <div className="flex gap-3">
+      <Link
+        href="/dashboard"
+        className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700 dark:bg-zinc-50 dark:text-zinc-900"
+      >
+        アプリを開く
+      </Link>
       <form action={signOut}>
         <button
           type="submit"
@@ -55,6 +60,7 @@ async function AccountStatus() {
           ログアウト
         </button>
       </form>
+      </div>
     </div>
   );
 }

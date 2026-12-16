@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { Suspense, useActionState } from "react";
+import { useSearchParams } from "next/navigation";
 import { signIn } from "../actions";
 import { initialFormState } from "@/lib/auth/form-state";
 import { Field, FormMessage, SubmitButton } from "@/components/form";
@@ -12,6 +13,9 @@ export function LoginForm() {
   return (
     <form action={action} className="flex flex-col gap-4">
       <FormMessage message={state.message} ok={state.ok} />
+      <Suspense fallback={null}>
+        <NextPathInput />
+      </Suspense>
       <Field label="メールアドレス" name="email" type="email" autoComplete="email" required defaultValue={state.email} />
       <Field label="パスワード" name="password" type="password" autoComplete="current-password" required />
       <SubmitButton pendingText="ログイン中…">ログイン</SubmitButton>
@@ -25,4 +29,10 @@ export function LoginForm() {
       </div>
     </form>
   );
+}
+
+/** ログイン前に開こうとしていた画面（?next=...）を送信内容に含める */
+function NextPathInput() {
+  const next = useSearchParams().get("next") ?? "";
+  return <input type="hidden" name="next" value={next} />;
 }

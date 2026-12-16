@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { siteUrl } from "@/lib/site-url";
 import { toJapaneseAuthMessage } from "@/lib/auth/errors";
+import { safeNextPath } from "@/lib/auth/safe-next";
 import {
   type FormState,
   PASSWORD_MIN_LENGTH,
@@ -31,7 +32,8 @@ export async function signIn(
     return { email, message: toJapaneseAuthMessage(error) };
   }
 
-  redirect("/");
+  // ログイン前に開こうとしていた画面（サイト内のみ）へ戻る
+  redirect(safeNextPath(formData.get("next"), "/dashboard"));
 }
 
 // ---------------------------------------------------------------------
@@ -64,7 +66,7 @@ export async function signUp(
     password,
     options: {
       data: { display_name: displayName },
-      emailRedirectTo: `${siteUrl()}/auth/callback?next=/`,
+      emailRedirectTo: `${siteUrl()}/auth/callback?next=/dashboard`,
     },
   });
   if (error) {
@@ -140,7 +142,7 @@ export async function updatePassword(
     return { message: toJapaneseAuthMessage(error) };
   }
 
-  redirect("/");
+  redirect("/dashboard");
 }
 
 // ---------------------------------------------------------------------
