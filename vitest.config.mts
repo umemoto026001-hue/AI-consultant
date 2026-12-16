@@ -2,6 +2,12 @@ import { defineConfig } from "vitest/config";
 import path from "node:path";
 
 export default defineConfig({
-  resolve: { alias: { "@": path.resolve(import.meta.dirname, "src") } },
+  resolve: {
+    alias: {
+      "@": path.resolve(import.meta.dirname, "src"),
+      // server-only は Next.js の外で読み込むとエラーになるため、テストでは空にする
+      "server-only": path.resolve(import.meta.dirname, "tests/stubs/empty.ts"),
+    },
+  },
   test: { include: ["tests/**/*.test.ts"], environment: "node" },
 });
