@@ -330,7 +330,12 @@ organization_id uuid not null references public.organizations(id) on delete casc
 企業ページの所属確認は 3 か所で行う：① proxy（入口で所属を確認し、未所属なら移動させる）
 ② 画面（`requireOrganization` をレイアウトとページの両方で呼ぶ）③ DB の RLS。
 
-**判明した課題（ステップ5で対応予定）**：確認メールのリンクを開くと `otp_expired` のエラーになったが、ログインはできた。
+ステップ5 実装済み：メンバー一覧・招待リンク発行・招待の取り消し・権限変更・削除・退出、招待リンクのページ（`/invite/[token]`）、
+企業作成画面での「自分宛ての招待」表示（招待リンクを失っても参加できる）、メール確認ボタン画面（`/auth/confirm`）。
+DB 追加：`profiles.email`（メンバーの識別用。本人も書き換え不可）、`get_invitation_preview`、`list_my_invitations`、`accept_invitation_by_id`。
+DB テスト 67 件合格。
+
+**判明した課題（ステップ5で対応済み）**：確認メールのリンクを開くと `otp_expired` のエラーになったが、ログインはできた。
 会社のメールのセキュリティ機能などが、本人より先にリンクを開いて1回限りのリンクを使ってしまった可能性が高い。
 招待メールでも同じことが起こるため、リンクを開いた後に「登録を完了する」ボタンを押す確認画面を挟む方式に変更する
 （Supabase のメールテンプレートを `token_hash` 方式に変更する必要あり）。

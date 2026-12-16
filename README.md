@@ -16,7 +16,7 @@ Phase 1（開発基盤）を実装中です。
 - [x] ステップ3：ログイン・登録・パスワード再設定（Vercel 公開環境で登録・ログインを確認済み）
 - [x] ステップ7（前倒し）：Vercel への公開
 - [x] ステップ4：企業作成・企業切替（公開環境での確認待ち）
-- [ ] ステップ5：メンバー招待・管理
+- [x] ステップ5：メンバー招待・管理（公開環境での確認待ち）
 - [ ] ステップ6：基本画面
 
 ## 構成
@@ -56,7 +56,11 @@ npm run dev
 
 1. `supabase/migrations/` の SQL を Supabase に適用する（SQL Editor に貼り付けて実行、または `npx supabase db push`）。
 2. ダッシュボードの **Authentication > Hooks** で「Before User Created」を有効にし、関数 `public.hook_before_user_created` を選ぶ（招待制の登録制限）。
-3. 最初の管理者のメールを許可リストに登録する：
+3. **Authentication > Emails（Email Templates）** で、`supabase/templates/` の文面に差し替える
+   - Confirm signup → `confirm-signup.html`
+   - Reset password → `reset-password.html`
+   （リンクを開いた後にボタンを押す方式。メールのセキュリティ機能がリンクを先に使ってしまうのを防ぐ）
+4. 最初の管理者のメールを許可リストに登録する：
    `insert into public.signup_allowed_emails (email) values ('you@example.com');`
 
 ## 秘密情報のルール
