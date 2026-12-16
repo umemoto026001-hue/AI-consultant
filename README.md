@@ -6,6 +6,7 @@
 
 - [要件定義書・基本設計書 v0.1](docs/00-requirements-v0.1.md)
 - [Phase 1 詳細設計（開発基盤）](docs/01-phase1-design.md)
+- [Phase 2 詳細設計（企業情報管理）](docs/02-phase2-design.md)
 
 ## 現在の状況
 
