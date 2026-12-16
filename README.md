@@ -5,8 +5,60 @@
 ## ドキュメント
 
 - [要件定義書・基本設計書 v0.1](docs/00-requirements-v0.1.md)
-- [Phase 1 詳細設計（開発基盤）v0.1](docs/01-phase1-design.md)
+- [Phase 1 詳細設計（開発基盤）](docs/01-phase1-design.md)
 
 ## 現在の状況
 
-Phase 1 の詳細設計段階です。アプリケーションのコードはまだありません。
+Phase 1（開発基盤）を実装中です。
+
+- [x] ステップ1：Next.js プロジェクト作成・Supabase 接続コード
+- [x] ステップ2：DB（企業・メンバー・招待）と RLS、企業間分離テスト
+- [ ] ステップ3：ログイン・登録・パスワード再設定
+- [ ] ステップ4：企業作成・企業切替
+- [ ] ステップ5：メンバー招待・管理
+- [ ] ステップ6：基本画面
+
+## 構成
+
+| 場所 | 内容 |
+|---|---|
+| `src/app/` | 画面（Next.js App Router） |
+| `src/lib/supabase/` | Supabase 接続（ブラウザ用・サーバー用・セッション更新用） |
+| `src/proxy.ts` | リクエストごとのログインセッション更新 |
+| `supabase/migrations/` | DB の変更履歴（SQL） |
+| `supabase/tests/` | 企業間データ分離テスト（pgTAP） |
+| `scripts/test-db-local.sh` | DB テストを一時 PostgreSQL で実行するスクリプト |
+
+## 開発用コマンド
+
+```bash
+npm install
+```
+
+```bash
+cp .env.example .env.local
+```
+
+```bash
+npm run dev
+```
+
+| コマンド | 内容 |
+|---|---|
+| `npm run dev` | 開発サーバー起動（http://localhost:3000） |
+| `npm run build` | 本番ビルド |
+| `npm run lint` / `npm run typecheck` | コードチェック |
+| `npm run test:db` | DB の分離テスト（PostgreSQL と pgTAP が必要） |
+| `npm run test:db:supabase` | Supabase CLI のローカル環境でテスト（Docker が必要） |
+
+## Supabase プロジェクトへの反映
+
+1. `supabase/migrations/` の SQL を Supabase に適用する（SQL Editor に貼り付けて実行、または `npx supabase db push`）。
+2. ダッシュボードの **Authentication > Hooks** で「Before User Created」を有効にし、関数 `public.hook_before_user_created` を選ぶ（招待制の登録制限）。
+3. 最初の管理者のメールを許可リストに登録する：
+   `insert into public.signup_allowed_emails (email) values ('you@example.com');`
+
+## 秘密情報のルール
+
+- `.env.local` は Git に登録しない（`.gitignore` 済み）。
+- `NEXT_PUBLIC_` で始まる変数はブラウザに公開される。秘密のキーには絶対に付けない。

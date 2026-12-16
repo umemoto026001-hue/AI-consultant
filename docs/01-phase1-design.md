@@ -3,8 +3,8 @@
 作成日：2026年12月16日
 対象：要件定義書 v0.1（[00-requirements-v0.1.md](./00-requirements-v0.1.md)）の「15. 開発開始時の最初のタスク」
 
-> この文書は **設計案** です。ここに書いた SQL やディレクトリはまだ作成していません。
-> 「8. 決めていただきたいこと」への回答をいただいてから実装に入ります。
+> 2026-12-16：「8. 決めていただきたいこと」はすべて推奨案で確定しました。
+> ステップ1（プロジェクト作成）とステップ2（DB・RLS・分離テスト）を実装済みです。
 
 ---
 
@@ -231,12 +231,17 @@ grant  execute on function public.create_organization(text) to authenticated;
 | テーブル | 見る（select） | 追加（insert） | 変更（update） | 削除（delete） |
 |---|---|---|---|---|
 | organizations | メンバー | 不可（`create_organization` 経由のみ） | 管理者 | Phase 1 では不可 |
-| organization_members | 同じ企業のメンバー | 管理者（招待受諾は専用関数） | 管理者 | 管理者 |
-| organization_invitations | 管理者 | 管理者 | 管理者 | 管理者 |
+| organization_members | 同じ企業のメンバー | 不可（企業作成・招待受諾の関数経由のみ） | 管理者（role 列のみ） | 管理者、または本人（脱退） |
+| organization_invitations | 管理者 | 不可（`create_invitation` 経由のみ） | 不可 | 管理者（取り消し） |
+| signup_allowed_emails | 不可 | 不可 | 不可 | 不可（運営者が SQL で管理） |
 | profiles | 本人と同じ企業のメンバー | 自動作成（登録時のトリガー） | 本人のみ | 不可 |
 
 追加の安全策：
 - **最後の管理者は削除・降格できない**（企業が管理者不在になるのを防ぐトリガー）。
+  ※ そのため、唯一の管理者のアカウントはそのままでは削除できない。アカウント削除手順（要件 9 章）を決める際に扱う。
+- **書き換えられる列を限定**（企業名、表示名、メンバーの role のみ）。企業IDや作成者は変更不可。
+- **招待トークンはハッシュのみ保存**。招待の受諾はログイン中ユーザーのメールと招待先が一致する場合のみ。
+- **新規登録の制限**：`hook_before_user_created`（Supabase Auth Hook）で、許可リストか有効な招待があるメールだけ登録可。
 - 判定関数は `security definer` にして、RLS が自分自身を参照し続ける問題（無限ループ）を避ける。
 
 ---
@@ -267,6 +272,7 @@ organization_id uuid not null references public.organizations(id) on delete casc
 - **資料ファイル（Storage）**：非公開バケットにし、保存パスを `企業ID/ファイル名` にして、パスの先頭の企業IDで所属を判定する。
 - **AI の資料検索（RAG）**：検索関数もログイン中ユーザーの権限で動かし、RLS を通す。他社の資料が AI に渡らないことをテストする。
 - **定期分析（Phase 6）**：ユーザーがいない処理なので service_role が必要になる。その場合は企業IDの絞り込みを必須にし、専用テストを追加する。
+- **Next.js のキャッシュ**：このバージョンの Next.js は Cache Components が有効。企業データを全ユーザー共有の `use cache` に入れると、他社ユーザーに同じ結果が返る恐れがあるため禁止する。
 
 ### 5-3. Phase 1 の分離テスト項目
 
@@ -298,8 +304,8 @@ organization_id uuid not null references public.organizations(id) on delete casc
 | 名前 | 公開してよいか | 用途 |
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | ブラウザに出てよい | Supabase の場所 |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | ブラウザに出てよい（RLS が守る前提） | ログイン前後の接続 |
-| `SUPABASE_SERVICE_ROLE_KEY` | **絶対に非公開** | RLS を無視できる管理キー。Phase 1 では原則使わない |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | ブラウザに出てよい（RLS が守る前提） | ログイン前後の接続（旧名称 anon key） |
+| `SUPABASE_SECRET_KEY` | **絶対に非公開** | RLS を無視できる管理キー（旧 service_role）。Phase 1 では使わない |
 
 ---
 
@@ -315,13 +321,16 @@ organization_id uuid not null references public.organizations(id) on delete casc
 6. **基本画面**：8 画面の枠（中身は各 Phase で実装）とナビゲーション
 7. **デプロイ確認**（任意）：Vercel にプレビュー公開
 
+**進捗（2026-12-16）**：ステップ1・2 完了。DB テスト 50 件合格（`npm run test:db`）。
+意図的に RLS を壊すとテストが失敗することも確認済み。
+
 **Phase 1 完成条件**：MVP 完成条件 1〜3 と 12（Phase 1 範囲）を満たし、5-3 のテストがすべて合格すること。
 
 ---
 
-## 8. 決めていただきたいこと（選択肢と影響）
+## 8. 決定事項（2026-12-16：すべて推奨案で確定）
 
-| # | 項目 | 選択肢 | 推奨 | 影響 |
+| # | 項目 | 選択肢 | 決定 | 影響 |
 |---|---|---|---|---|
 | 1 | 開発する場所 | A. このクラウド環境で開発し GitHub に保存 / B. Windows PC で開発 | A（手元確認は任意で後から） | B の場合は 1-3 のツールのインストールが先に必要 |
 | 2 | Supabase の使い方 | A. Supabase に開発用プロジェクトを作る / B. Docker で PC 内に Supabase を立てる | A | A は設定が簡単。B は無料・オフラインだが Docker が必要で初心者には難しめ |
