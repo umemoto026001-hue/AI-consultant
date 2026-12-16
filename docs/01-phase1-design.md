@@ -335,6 +335,13 @@ organization_id uuid not null references public.organizations(id) on delete casc
 DB 追加：`profiles.email`（メンバーの識別用。本人も書き換え不可）、`get_invitation_preview`、`list_my_invitations`、`accept_invitation_by_id`。
 DB テスト 67 件合格。
 
+ステップ6 実装済み：8画面の枠と画面切り替えメニュー、設定画面（企業名・表示名の変更）、ホームの項目枠（要件 6-1）。
+
+**Phase 1 の残り（本番公開前に必要）**
+- 外部のメール送信サービス（SMTP）の設定。Supabase 標準のメール送信では、メール文面の変更ができず、
+  Supabase のチームメンバー以外にはメールが届かない。設定後、`supabase/templates/` の文面に差し替える。
+- 2人目のユーザーを使った、公開環境での企業間分離の確認（上記のメール設定が前提）。
+
 **判明した課題（ステップ5で対応済み）**：確認メールのリンクを開くと `otp_expired` のエラーになったが、ログインはできた。
 会社のメールのセキュリティ機能などが、本人より先にリンクを開いて1回限りのリンクを使ってしまった可能性が高い。
 招待メールでも同じことが起こるため、リンクを開いた後に「登録を完了する」ボタンを押す確認画面を挟む方式に変更する

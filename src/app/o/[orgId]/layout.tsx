@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { getMyOrganizations, requireOrganization, requireUser } from "@/lib/org/queries";
 import { OrgSwitcher } from "@/components/org-switcher";
+import { OrgNav } from "@/components/org-nav";
 import { signOut } from "@/app/(auth)/actions";
 
 export default function OrgLayout({ children, params }: LayoutProps<"/o/[orgId]">) {
@@ -23,7 +24,7 @@ export default function OrgLayout({ children, params }: LayoutProps<"/o/[orgId]"
         </div>
       </header>
       <Suspense fallback={null}>
-        <OrgNav params={params} />
+        <OrgNavForOrg params={params} />
       </Suspense>
       <div className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
         <Suspense fallback={<p className="text-sm text-zinc-500">読み込み中…</p>}>
@@ -55,22 +56,8 @@ async function UserMenu() {
   );
 }
 
-async function OrgNav({ params }: { params: Promise<{ orgId: string }> }) {
+async function OrgNavForOrg({ params }: { params: Promise<{ orgId: string }> }) {
   const { orgId } = await params;
   const org = await requireOrganization(orgId);
-  const items = [
-    { href: `/o/${org.id}`, label: "ホーム" },
-    { href: `/o/${org.id}/members`, label: "メンバー" },
-  ];
-  return (
-    <nav className="border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
-      <div className="mx-auto flex w-full max-w-5xl gap-1 px-4">
-        {items.map((item) => (
-          <Link key={item.href} href={item.href} className="px-3 py-2 text-sm text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100">
-            {item.label}
-          </Link>
-        ))}
-      </div>
-    </nav>
-  );
+  return <OrgNav orgId={org.id} />;
 }
