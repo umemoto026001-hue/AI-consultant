@@ -51,6 +51,7 @@ npm run dev
 | `npm run build` | 本番ビルド |
 | `npm run lint` / `npm run typecheck` | コードチェック |
 | `npm run test:db` | DB の分離テスト（PostgreSQL と pgTAP が必要） |
+| `npm test` | 資料の読み取り・分割の自動テスト |
 | `npm run test:db:supabase` | Supabase CLI のローカル環境でテスト（Docker が必要） |
 
 ## Supabase プロジェクトへの反映

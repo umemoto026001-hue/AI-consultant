@@ -1,16 +1,39 @@
 import type { Metadata } from "next";
+import { createClient } from "@/lib/supabase/server";
 import { requireOrganization } from "@/lib/org/queries";
-import { ComingSoon, PageHeader } from "@/components/page-header";
+import { ProfileForm, type ProfileValues } from "./profile-form";
 
 export const metadata: Metadata = { title: "企業情報 | AI Management Partner" };
 
-export default async function CompanyPage({ params }: PageProps<"/o/[orgId]/company">) {
+export default async function CompanyProfilePage({ params }: PageProps<"/o/[orgId]/company">) {
   const { orgId } = await params;
-  await requireOrganization(orgId);
+  const org = await requireOrganization(orgId);
+  const supabase = await createClient();
+
+  const { data: profile } = await supabase
+    .from("company_profiles")
+    .select("*")
+    .eq("organization_id", org.id)
+    .maybeSingle();
+
+  let updatedLabel: string | null = null;
+  if (profile?.updated_at) {
+    const { data: editor } = profile.updated_by
+      ? await supabase.from("profiles").select("display_name, email").eq("id", profile.updated_by).maybeSingle()
+      : { data: null };
+    const when = new Date(profile.updated_at as string).toLocaleString("ja-JP", {
+      timeZone: "Asia/Tokyo",
+      dateStyle: "medium",
+      timeStyle: "short",
+    });
+    updatedLabel = `最終更新：${when}${editor ? `（${editor.display_name || editor.email}）` : ""}`;
+  }
+
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader title="企業情報" description="AIが企業を理解するための情報を登録します。" />
-      <ComingSoon phase="Phase 2" items={["基本情報・創業背景・経営理念・経営者の価値観", "事業計画・市場情報・中長期計画・経営目標", "資料のアップロード（PDF・DOCX・TXT・CSV）と処理状況の確認"]} />
-    </div>
+    <ProfileForm
+      orgId={org.id}
+      values={(profile ?? {}) as ProfileValues}
+      updatedLabel={updatedLabel}
+    />
   );
 }
